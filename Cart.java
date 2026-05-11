@@ -98,12 +98,28 @@ public class Cart {
         }
         System.out.println("\n--- Таны тэрэг ---");
         for (int i = 0; i < books.size(); i++) {
+            Book b = books.get(i);
+            String badge = "";
+            if (b instanceof PremiumEBook) {
+                badge =
+                    "  [Онцгой цахим | CERT:" +
+                    ((PremiumEBook) b).getCertificate() +
+                    "]";
+            } else if (b instanceof EBook) {
+                badge =
+                    "  [Цахим | " +
+                    ((EBook) b).getFileFormat() +
+                    " | " +
+                    String.format("%.1f", ((EBook) b).getFileSizeMB()) +
+                    "MB]";
+            }
             System.out.printf(
-                "%d. %-30s %d%s%n",
+                "%d. %-30s %d%s%s%n",
                 i + 1,
-                books.get(i).getName(),
-                books.get(i).getPrice(),
-                currency
+                b.getName(),
+                b.getPrice(),
+                currency,
+                badge
             );
         }
     }

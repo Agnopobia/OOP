@@ -1,113 +1,223 @@
-// ================================================================
-//  EBook.java — Book классаас удамших жишээ
-//
-//  A. Эцгийн өгөгдөл (name, price, category) болон
-//     бүх calculate() үйлдлүүдийг удамшин авч хэрэглэнэ.
-//  B. Өөрийн онцлог өгөгдөл болон үйлдэл нэмсэн.
-//  C. calculate(double) үйлдлийг super, this ашиглан сайжруулсан.
-//  D. Байгуулагчийг олон хэлбэржилтээр тодорхойлсон.
-//  E. Book классын calculate(char, int) үйлдлийг final болгосон
-//     тул EBook дарж тодорхойлж чадахгүй.
-// ================================================================
-public class EBook extends Book {
+/**
+ * Цахим ном — Book-оос удамшиж, Downloadable интерфейсийг хэрэгжүүлнэ.
+ *
+ * Book-оос ялгарах онцлог дүрмүүд:
+ *   - Төрлийн хөнгөлөлт дээр нэмэлт 10% (EBOOK_EXTRA_DISCOUNT)
+ *   - Bulk хөнгөлөлт 3+ номоос эхэлнэ (Book-д 5+)
+ *   - Үнэтэй номын хасалт: 20 000T-с дээш бол -1 000T (Book-д 30 000T / -2 000T)
+ */
+public class EBook extends Book implements Downloadable {
 
-    // ── B. Өөрийн онцлог өгөгдөл ────────────────────────────
-    private String fileFormat;   // "PDF", "EPUB", "MOBI"
-    private String downloadUrl;  // татах холбоос
-    private double fileSizeMB;   // файлын хэмжээ
+    // ── Статик тогтмолууд (BookStore мессеж гаргахад ашиглана) ──
+    public static final double EBOOK_EXTRA_DISCOUNT = 0.10;
+    public static final int BULK_THRESHOLD = 3;
+    public static final int EXPENSIVE_THRESHOLD = 20_000;
+    public static final int EXPENSIVE_DEDUCTION = 1_000;
 
-    // ── D. Байгуулагч — олон хэлбэржилт ─────────────────────
+    // ── B. Өөрийн онцлог өгөгдөл ────────────────────────────────
+    private final String fileFormat; // "PDF", "EPUB", "MOBI"
+    private final String downloadUrl;
+    private final double fileSizeMB;
+    private final double rating; // 1.0 – 5.0
 
+    // ── D. Байгуулагч 1 — бүх талбарыг авна ────────────────────
     /**
-     * Байгуулагч 1: бүх талбарыг тодорхойлно.
-     * super(...) — эцгийн Book байгуулагчийг дуудаж name, price, category тохируулна.
+     * super(...)  — Book-ийн байгуулагчийг дуудаж name, price, category тохируулна.
+     * @throws IllegalArgumentException  fileFormat/downloadUrl хоосон, fileSizeMB <= 0
+     * @throws InvalidDiscountRateException  rating хүрээнээс гарвал
      */
-    public EBook(String name, int price, Category category,
-                 String fileFormat, String downloadUrl, double fileSizeMB) {
-        super(name, price, category);        // A. эцгийн байгуулагчийг дуудав
-        this.fileFormat  = fileFormat;
+    public EBook(
+        String name,
+        int price,
+        Category category,
+        String fileFormat,
+        String downloadUrl,
+        double fileSizeMB,
+        double rating
+    ) {
+        super(name, price, category);
+        if (fileFormat == null || fileFormat.isBlank()) {
+            throw new IllegalArgumentException(
+                "Файлын формат хоосон байж болохгүй."
+            );
+        }
+        if (downloadUrl == null || downloadUrl.isBlank()) {
+            throw new IllegalArgumentException(
+                "Татах холбоос хоосон байж болохгүй."
+            );
+        }
+        if (fileSizeMB <= 0) {
+            throw new IllegalArgumentException(
+                "Файлын хэмжээ 0-с их байх ёстой. Одоогийн утга: " + fileSizeMB
+            );
+        }
+        if (rating < 1.0 || rating > 5.0) {
+            throw new IllegalArgumentException(
+                "Үнэлгээ 1.0-с 5.0-ийн хооронд байх ёстой. Одоогийн утга: " +
+                    rating
+            );
+        }
+        this.fileFormat = fileFormat;
         this.downloadUrl = downloadUrl;
-        this.fileSizeMB  = fileSizeMB;
+        this.fileSizeMB = fileSizeMB;
+        this.rating = rating;
     }
 
-    /**
-     * Байгуулагч 2: файлын хэмжээг өгөхгүй бол 5.0 MB гэж үзнэ.
-     * this(...) — байгуулагч 1-ийг дуудаж давхардлаас зайлсхийнэ.
-     */
-    public EBook(String name, int price, Category category,
-                 String fileFormat, String downloadUrl) {
-        this(name, price, category, fileFormat, downloadUrl, 5.0);
+    // ── D. Байгуулагч 2 — үнэлгээгүй бол 4.0 гэж тооцно ───────
+    /** this(...) — байгуулагч 1-ийг дуудна. */
+    public EBook(
+        String name,
+        int price,
+        Category category,
+        String fileFormat,
+        String downloadUrl,
+        double fileSizeMB
+    ) {
+        this(name, price, category, fileFormat, downloadUrl, fileSizeMB, 4.0);
     }
 
-    /**
-     * Байгуулагч 3: зөвхөн үндсэн мэдээлэл өгөхөд "PDF" болон
-     * үндсэн URL автоматаар тохируулагдана.
-     * this(...) — байгуулагч 2-ийг дуудна.
-     */
+    // ── D. Байгуулагч 3 — зөвхөн үндсэн мэдээлэл ───────────────
+    /** this(...) — байгуулагч 2-ийг дуудна. Формат=PDF, хэмжээ=5MB. */
     public EBook(String name, int price, Category category) {
-        this(name, price, category, "PDF", "https://library.mn/download");
+        this(name, price, category, "PDF", "https://library.mn/download", 5.0);
     }
 
-    // ── A. Эцгийн үйлдлийг шууд ашигласан жишээ ─────────────
-    // getName(), getPrice(), getCategory(), calculate(int),
-    // calculate(int,int) гэх мэт бүх үйлдлүүд автоматаар
-    // удамшсан тул дахин бичих шаардлагагүй.
-
-    // ── B. Өөрийн онцлог үйлдэл ─────────────────────────────
-
-    /** Файлын формат, хэмжээ, холбоосыг хэвлэнэ. */
-    public void printFileInfo() {
-        System.out.println("  Формат   : " + fileFormat);
-        System.out.printf ("  Хэмжээ   : %.1f MB%n", fileSizeMB);
-        System.out.println("  Холбоос  : " + downloadUrl);
+    // ── Downloadable интерфейсийн хэрэгжүүлэлт ──────────────────
+    @Override
+    public String getDownloadUrl() {
+        return downloadUrl;
     }
 
-    /** Номыг татах үйлдлийг дуурайна. */
-    public void download() {
-        // this.getName() — энэ объектын эцгээс удамшсан getName()-ийг дуудна
-        System.out.println("⬇ \"" + this.getName() + "\" татаж байна...");
-        System.out.println("  URL: " + downloadUrl);
-        System.out.println("  Дууслаа ✓");
+    @Override
+    public double getFileSizeMB() {
+        return fileSizeMB;
     }
 
-    public String getFileFormat()  { return fileFormat; }
-    public String getDownloadUrl() { return downloadUrl; }
-    public double getFileSizeMB()  { return fileSizeMB; }
-
-    // ── C. Эцгийн үйлдлийг сайжруулж өөрчлөх ───────────────
     /**
-     * Цахим номд хэвлэмэл номтой харьцуулахад нэмэлт 10%-ийн
-     * хөнгөлөлт нэмж тооцно. (Хэвлэлтийн зардал байхгүй тул)
-     *
-     * super.calculate(discountRate) — эхлээд эцгийн тооцоог хийнэ
-     *   (төрлийн хөнгөлөлтийг хасна).
-     * Дараа нь EBook-ийн нэмэлт 10%-ийг бас хасна.
+     * Номыг татах.
+     * this.getName() — эцгийн getName()-ийг this-ээр дуудна.
+     * getDownloadSummary() — Downloadable интерфейсийн default үйлдэл.
+     */
+    @Override
+    public void download() {
+        System.out.println("  Татаж байна: \"" + this.getName() + "\"");
+        System.out.println("    " + getDownloadSummary());
+        System.out.println("  Амжилттай татагдлаа.");
+    }
+
+    // ── B. Өөрийн онцлог үйлдэл ─────────────────────────────────
+    public String getFileFormat() {
+        return fileFormat;
+    }
+
+    public double getRating() {
+        return rating;
+    }
+
+    /** Цахим номын товч мэдээллийг хэвлэнэ. */
+    public void preview() {
+        System.out.printf(
+            "  [Урьдчилан харах] \"%s\" — %s | %.1fMB | %.1f/5.0%n",
+            this.getName(),
+            fileFormat,
+            fileSizeMB,
+            rating
+        );
+    }
+
+    /** Тэргэнд харуулах дэлгэрэнгүй мэдээлэл. */
+    public void printEBookInfo(String currency) {
+        System.out.println("  [Цахим ном]");
+        System.out.printf("    %-10s: %s%n", "Нэр", this.getName());
+        System.out.printf(
+            "    %-10s: %d%s%n",
+            "Үнэ",
+            this.getPrice(),
+            currency
+        );
+        System.out.printf(
+            "    %-10s: %s%n",
+            "Төрөл",
+            this.getCategory().getName()
+        );
+        System.out.printf(
+            "    %-10s: %s | %.1fMB | %.1f★%n",
+            "Файл",
+            fileFormat,
+            fileSizeMB,
+            rating
+        );
+        System.out.printf("    %-10s: %s%n", "Холбоос", downloadUrl);
+    }
+
+    // ── C. Эцгийн үйлдлийг override хийх ───────────────────────
+
+    /**
+     * Override 1: төрлийн хөнгөлөлт + цахим нэмэлт 10%.
+     * super.calculate(discountRate) — Book-ийн тооцоог эхлээд хийнэ.
      */
     @Override
     public int calculate(double discountRate) {
-        int priceAfterCategoryDiscount = super.calculate(discountRate);
-        int ebookPrice = (int) (priceAfterCategoryDiscount * 0.90);
-        System.out.printf(
-            "    [цахим нэмэлт -10%%] %d -> %d%n",
-            priceAfterCategoryDiscount, ebookPrice
-        );
-        return ebookPrice;
+        if (discountRate < 0.0 || discountRate > 1.0) {
+            throw new InvalidDiscountRateException(
+                "Хөнгөлөлтийн хувь 0.0-с 1.0-ийн хооронд байх ёстой. Одоогийн утга: " +
+                    discountRate
+            );
+        }
+        int afterCategory = super.calculate(discountRate);
+        return (int) (afterCategory * (1 - EBOOK_EXTRA_DISCOUNT));
     }
 
-    // ── E. final үйлдлийн талаар ─────────────────────────────
-    // Book классад calculate(char, int) нь FINAL тул
-    // доорх код бичвэл COMPILE АЛДАА гарна:
-    //
-    // @Override
-    // public int calculate(char c, int price) { return 0; } // ← АЛДАА!
+    /**
+     * Override 2: bulk хөнгөлөлт 3+ номоос (Book-д 5+).
+     */
+    @Override
+    public int calculate(int currentPrice, int boughtCount) {
+        if (currentPrice < 0) {
+            throw new InvalidPriceException(
+                "Одоогийн үнэ сөрөг байж болохгүй. Одоогийн утга: " +
+                    currentPrice
+            );
+        }
+        if (boughtCount < 0) {
+            throw new IllegalArgumentException(
+                "Худалдан авсан номын тоо сөрөг байж болохгүй. Одоогийн утга: " +
+                    boughtCount
+            );
+        }
+        if (boughtCount >= BULK_THRESHOLD) {
+            return (int) (currentPrice * 0.95);
+        }
+        return currentPrice;
+    }
 
-    /** Цахим номын мэдээллийг бүрэн хэвлэнэ. */
-    public void printEBookInfo(String currency) {
-        System.out.println("=== Цахим ном ===");
-        // this.getName(), this.getPrice() — эцгээс удамшсан getterүүд
-        System.out.println("  Нэр      : " + this.getName());
-        System.out.println("  Үнэ      : " + this.getPrice() + currency);
-        System.out.println("  Төрөл    : " + this.getCategory().getName());
-        printFileInfo();
+    /**
+     * Override 3: 20 000T-с дээш бол -1 000T хасна (Book-д 30 000T / -2 000T).
+     */
+    @Override
+    public int calculate(int currentPrice) {
+        if (currentPrice < 0) {
+            throw new InvalidPriceException(
+                "Одоогийн үнэ сөрөг байж болохгүй. Одоогийн утга: " +
+                    currentPrice
+            );
+        }
+        if (getPrice() >= EXPENSIVE_THRESHOLD) {
+            return currentPrice - EXPENSIVE_DEDUCTION;
+        }
+        return currentPrice;
+    }
+
+    @Override
+    public String toString() {
+        return String.format(
+            "[EBook] %s | %dT | %s | %s | %.1fMB | %.1f★",
+            getName(),
+            getPrice(),
+            getCategory().getName(),
+            fileFormat,
+            fileSizeMB,
+            rating
+        );
     }
 }

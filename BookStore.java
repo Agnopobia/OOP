@@ -23,13 +23,17 @@ public class BookStore {
         for (Book book : books) {
             if (book == null) continue;
             if (book.getCategory().getName().equals(category.getName())) {
+                String badge = "";
+                if (book instanceof PremiumEBook) badge = " [★ Онцгой цахим]";
+                else if (book instanceof EBook) badge = " [Цахим]";
                 System.out.println(
                     displayNumber +
                         ". " +
                         book.getName() +
                         " - " +
                         book.getPrice() +
-                        CURRENCY
+                        CURRENCY +
+                        badge
                 );
                 displayNumber++;
             }
@@ -105,7 +109,7 @@ public class BookStore {
 
         Category[] categories = categoryMap.values().toArray(new Category[0]);
 
-        Book[] books = new Book[10];
+        Book[] books = new Book[25];
         try {
             books[0] = new Book(
                 "Mongoliin tuuh",
@@ -155,6 +159,117 @@ public class BookStore {
             books[9] = new Book(
                 "Romeo Juleta",
                 29_000,
+                categoryMap.get("duuri")
+            );
+            books[10] = new EBook(
+                "Mongoliin Tuuh PDF",
+                35_000,
+                categoryMap.get("tuuh"),
+                "PDF",
+                "https://library.mn/dl/mongoliin-tuuh",
+                8.5,
+                4.7
+            );
+            books[11] = new EBook(
+                "Digital Shuleg",
+                22_000,
+                categoryMap.get("shuleg"),
+                "EPUB",
+                "https://library.mn/dl/shuleg",
+                3.2,
+                4.2
+            );
+            books[12] = new PremiumEBook(
+                "Nuuts Towchoo Premium",
+                55_000,
+                categoryMap.get("tuuh"),
+                "MOBI",
+                "https://vip.library.mn/dl/nuuts",
+                15.0,
+                4.9,
+                "Ч.Баянмөнхийн гарын үсэгтэй",
+                "CERT-2024-NTC-001"
+            );
+
+            // ── tuuh ──────────────────────────────────────────
+            books[13] = new Book(
+                "Chingis Haany Namtar",
+                42_000,
+                categoryMap.get("tuuh")
+            );
+            books[14] = new Book(
+                "Mongolyn Ezent Guren",
+                48_000,
+                categoryMap.get("tuuh")
+            );
+            books[15] = new EBook(
+                "Aziin Tuuh",
+                30_000,
+                categoryMap.get("tuuh"),
+                "PDF",
+                "https://library.mn/dl/aziin-tuuh",
+                6.2,
+                4.3
+            );
+
+            // ── surah bicig ───────────────────────────────────
+            books[16] = new Book(
+                "Matematik 9",
+                8_000,
+                categoryMap.get("surah bicig")
+            );
+            books[17] = new Book(
+                "Mongol Hel 9",
+                7_500,
+                categoryMap.get("surah bicig")
+            );
+            books[18] = new Book(
+                "Himi 9",
+                9_500,
+                categoryMap.get("surah bicig")
+            );
+            books[19] = new EBook(
+                "Gazarzui 9",
+                11_000,
+                categoryMap.get("surah bicig"),
+                "EPUB",
+                "https://library.mn/dl/gazarzui",
+                2.1,
+                3.9
+            );
+
+            // ── shuleg ────────────────────────────────────────
+            books[20] = new Book(
+                "Natsagdorjiin Shulegvvd",
+                18_000,
+                categoryMap.get("shuleg")
+            );
+            books[21] = new Book(
+                "Mongoliin Yaruunairag",
+                22_000,
+                categoryMap.get("shuleg")
+            );
+            books[22] = new PremiumEBook(
+                "Orchin Ueiin Shuleg",
+                35_000,
+                categoryMap.get("shuleg"),
+                "EPUB",
+                "https://vip.library.mn/dl/orchin-shuleg",
+                4.5,
+                4.8,
+                "Д.Нацагдоржийн гарын үсэгтэй",
+                "CERT-2024-SHL-001"
+            );
+
+            // ── duuri ─────────────────────────────────────────
+            books[23] = new Book(
+                "Hun Chuluun Bolson Ni",
+                26_000,
+                categoryMap.get("duuri")
+            );
+            books[24] = new Book(
+                "Jargaliin Zam",
+                31_000,
                 categoryMap.get("duuri")
             );
         } catch (NullPointerException e) {
@@ -257,22 +372,45 @@ public class BookStore {
                                 "]"
                         );
 
-                        // Step 1: category discount
+                        // Step 1: category discount (+ EBook/PremiumEBook extra)
                         double discountRate = chosenCategory.getDiscountRate();
                         int priceAfterStep = selectedBook.calculate(
                             discountRate
                         );
-                        System.out.printf(
-                            "    [1] Төрлийн хөнгөлөлт (-%d%%): %d%s -> %d%s%n",
-                            (int) (discountRate * 100),
-                            originalPrice,
-                            CURRENCY,
-                            priceAfterStep,
-                            CURRENCY
-                        );
+                        if (selectedBook instanceof PremiumEBook) {
+                            System.out.printf(
+                                "    [1] Төрлийн хөнгөлөлт (-%d%%) + цахим -10%% + онцгой -5%%: %d%s -> %d%s%n",
+                                (int) (discountRate * 100),
+                                originalPrice,
+                                CURRENCY,
+                                priceAfterStep,
+                                CURRENCY
+                            );
+                        } else if (selectedBook instanceof EBook) {
+                            System.out.printf(
+                                "    [1] Төрлийн хөнгөлөлт (-%d%%) + цахим нэмэлт -10%%: %d%s -> %d%s%n",
+                                (int) (discountRate * 100),
+                                originalPrice,
+                                CURRENCY,
+                                priceAfterStep,
+                                CURRENCY
+                            );
+                        } else {
+                            System.out.printf(
+                                "    [1] Төрлийн хөнгөлөлт (-%d%%): %d%s -> %d%s%n",
+                                (int) (discountRate * 100),
+                                originalPrice,
+                                CURRENCY,
+                                priceAfterStep,
+                                CURRENCY
+                            );
+                        }
                         int finalPrice = priceAfterStep;
 
-                        // Step 2: bulk-buy discount (5+ books, extra 5%)
+                        // Step 2: bulk-buy discount (EBook: 3+, Book: 5+)
+                        int bulkThreshold = (selectedBook instanceof EBook)
+                            ? EBook.BULK_THRESHOLD
+                            : 5;
                         int before = finalPrice;
                         finalPrice = selectedBook.calculate(
                             finalPrice,
@@ -280,7 +418,8 @@ public class BookStore {
                         );
                         if (finalPrice < before) {
                             System.out.printf(
-                                "    [2] Олон ном худалдан авсны хөнгөлөлт (-5%%, 5+ ном): %d%s -> %d%s%n",
+                                "    [2] Олон ном худалдан авсны хөнгөлөлт (-5%%, %d+ ном): %d%s -> %d%s%n",
+                                bulkThreshold,
                                 before,
                                 CURRENCY,
                                 finalPrice,
@@ -288,18 +427,27 @@ public class BookStore {
                             );
                         } else {
                             System.out.printf(
-                                "    [2] Олон ном худалдан авсны хөнгөлөлт: хамаарахгүй (одоогоор %d ном)%n",
-                                totalBooksBought
+                                "    [2] Олон ном худалдан авсны хөнгөлөлт: хамаарахгүй (одоогоор %d ном, шаардлага %d+)%n",
+                                totalBooksBought,
+                                bulkThreshold
                             );
                         }
 
-                        // Step 3: expensive book deduction (-2,000T if price >= 30,000T)
+                        // Step 3: expensive deduction (EBook: -1000T@20000T, Book: -2000T@30000T)
+                        int expThreshold = (selectedBook instanceof EBook)
+                            ? EBook.EXPENSIVE_THRESHOLD
+                            : 30_000;
+                        int expDeduction = (selectedBook instanceof EBook)
+                            ? EBook.EXPENSIVE_DEDUCTION
+                            : 2_000;
                         before = finalPrice;
                         finalPrice = selectedBook.calculate(finalPrice);
                         if (finalPrice < before) {
                             System.out.printf(
-                                "    [3] Үнэтэй номын хөнгөлөлт (-2000%s, үнэ нь 30000%s-с дээш): %d%s -> %d%s%n",
+                                "    [3] Үнэтэй номын хөнгөлөлт (-%d%s, үнэ нь %d%s-с дээш): %d%s -> %d%s%n",
+                                expDeduction,
                                 CURRENCY,
+                                expThreshold,
                                 CURRENCY,
                                 before,
                                 CURRENCY,
@@ -308,9 +456,10 @@ public class BookStore {
                             );
                         } else {
                             System.out.printf(
-                                "    [3] Үнэтэй номын хөнгөлөлт: хамаарахгүй (үнэ нь %d%s < 30000%s)%n",
+                                "    [3] Үнэтэй номын хөнгөлөлт: хамаарахгүй (үнэ нь %d%s < %d%s)%n",
                                 originalPrice,
                                 CURRENCY,
+                                expThreshold,
                                 CURRENCY
                             );
                         }
@@ -385,6 +534,25 @@ public class BookStore {
 
                         totalToPay += finalPrice;
                         cart.addBook(selectedBook);
+
+                        // EBook бол татах сонголт харуулна
+                        if (selectedBook instanceof PremiumEBook) {
+                            System.out.println(
+                                "  [★ Онцгой цахим ном — автоматаар татагдаж байна]"
+                            );
+                            ((PremiumEBook) selectedBook).download();
+                        } else if (selectedBook instanceof EBook) {
+                            EBook eb = (EBook) selectedBook;
+                            eb.preview();
+                            System.out.print("  Татах уу? (т=тийм): ");
+                            String dlAnswer = sc.nextLine().trim();
+                            if (
+                                dlAnswer.equalsIgnoreCase("т") ||
+                                dlAnswer.equalsIgnoreCase("t")
+                            ) {
+                                eb.download();
+                            }
+                        }
                     } catch (NumberFormatException e) {
                         System.out.println("Буруу формат: " + text);
                     } catch (NullPointerException e) {
